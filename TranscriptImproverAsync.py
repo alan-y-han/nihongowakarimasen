@@ -9,7 +9,7 @@ from Config import chatGPTReasoningEffort, chatGPTServiceTier, realtimeChatGPTMo
 from Logger import logger
 from MessageBus import MessageType
 from PromptLoader import PromptConfig
-from TranscribedPhrase import ImprovedPhrase
+from TranscribedPhrase import ImprovedPhrase, isLabeledSpeaker
 
 
 class SubtitleLineImproved(BaseModel):
@@ -33,9 +33,21 @@ class TranscriptImprover:
         self.previousLines = deque(maxlen=5) # corrected text, given to the model as context
         batchedSerialSubscriber(self.bus, MessageType.SUBTITLE_CHUNK)(self.improve)
 
+    def _linePayload(self, index, text, speaker=None):
+        payload = {"id": index, "ja": text}
+        if isLabeledSpeaker(speaker):
+            payload["speaker"] = speaker
+        return payload
+
     def generatePrompt(self, subtitleChunks):
-        memory = [{"id": i, "ja": text} for i, text in enumerate(self.previousLines, start=1)]
-        target = [{"id": i, "ja": chunk.text} for i, chunk in enumerate(subtitleChunks, start=len(memory) + 1)]
+        memory = [
+            self._linePayload(i, text, speaker)
+            for i, (text, speaker) in enumerate(self.previousLines, start=1)
+        ]
+        target = [
+            self._linePayload(i, chunk.text, chunk.speaker)
+            for i, chunk in enumerate(subtitleChunks, start=len(memory) + 1)
+        ]
         glossary = self.promptConfig.glossaryText()
 
         return (
@@ -43,8 +55,12 @@ class TranscriptImprover:
             "Rules:\n"
             "- Output corrected Japanese only. Do not translate.\n"
             "- Keep strict 1:1 alignment with IDs. Do not merge, split, omit, or add lines.\n"
+            "- Each TARGET line is already one speaker turn. Never merge speakers or invent a second speaker.\n"
             "- Keep the original wording unless you are confident a glossary match or clear recognition error applies.\n"
-            "- If unsure, leave the line unchanged.\n\n"
+            "- If a line looks like overlapping crosstalk or is incoherent, leave it unchanged. "
+            "Do not rewrite it into a clean grammatical sentence nobody said.\n"
+            "- If unsure, leave the line unchanged.\n"
+            "- When speaker labels are present, keep naming consistent with MEMORY for that speaker.\n\n"
             f"Show / scene context:\n{self.promptConfig.context}\n\n"
             f"Extra instructions:\n{self.promptConfig.improveInstructions}\n\n"
             + (f"Glossary (prefer these spellings):\n{glossary}\n\n" if glossary else "")
@@ -72,5 +88,14 @@ class TranscriptImprover:
             logger.error(f"Improve request failed, using raw text: {e}")
 
         for chunk, text in zip(subtitleChunks, correctedTexts):
-            self.bus.publish(MessageType.IMPROVED_PHRASE, ImprovedPhrase(text=text, uuid=chunk.uuid, start=chunk.start, end=chunk.end))
-            self.previousLines.append(text)
+            self.bus.publish(
+                MessageType.IMPROVED_PHRASE,
+                ImprovedPhrase(
+                    text=text,
+                    uuid=chunk.uuid,
+                    start=chunk.start,
+                    end=chunk.end,
+                    speaker=chunk.speaker,
+                ),
+            )
+            self.previousLines.append((text, chunk.speaker))

@@ -1,4 +1,5 @@
 import json
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import List, Optional
@@ -16,6 +17,9 @@ DEFAULT_WHISPER_PROMPT_JA = (
     "リスナーさんから「最近おすすめの本はありますか？」という質問が届いています。"
 )
 
+# Speechmatics Japanese sounds_like only accepts full-width hiragana/katakana.
+_KANA_RE = re.compile(r"^[\u3040-\u309F\u30A0-\u30FFー]+$")
+
 
 @dataclass
 class GlossaryEntry:
@@ -30,6 +34,7 @@ class PromptConfig:
     improveInstructions: str = DEFAULT_IMPROVE_INSTRUCTIONS
     whisperPrompt: str = DEFAULT_WHISPER_PROMPT_JA
     glossary: List[GlossaryEntry] = field(default_factory=list)
+    maxSpeakers: Optional[int] = None
     path: Optional[Path] = None
 
     def glossaryText(self) -> str:
@@ -51,6 +56,29 @@ class PromptConfig:
             parts.append("Glossary (prefer these spellings):\n" + glossary)
         return "\n\n".join(parts)
 
+    def applyGlossary(self, text: str) -> str:
+        """Literal replacement of glossary forms with the correct spelling, longest form first."""
+        replacements = [
+            (form, entry.correct)
+            for entry in self.glossary
+            for form in entry.forms
+            if form and form != entry.correct
+        ]
+        for form, correct in sorted(replacements, key=lambda pair: len(pair[0]), reverse=True):
+            text = text.replace(form, correct)
+        return text
+
+    def asAdditionalVocab(self) -> list:
+        """Speechmatics additional_vocab from glossary. Keep the list short (show pack only)."""
+        vocab = []
+        for entry in self.glossary:
+            item = {"content": entry.correct}
+            soundsLike = [form for form in entry.forms if _KANA_RE.match(form)]
+            if soundsLike:
+                item["sounds_like"] = soundsLike
+            vocab.append(item)
+        return vocab
+
 
 def loadPromptFile(path: str) -> PromptConfig:
     promptPath = Path(path)
@@ -69,6 +97,10 @@ def loadPromptFile(path: str) -> PromptConfig:
         if "correct" in entry
     ]
 
+    maxSpeakers = raw.get("maxSpeakers")
+    if maxSpeakers is not None:
+        maxSpeakers = int(maxSpeakers)
+
     return PromptConfig(
         name=raw.get("name", promptPath.stem),
         context=raw.get("context", ""),
@@ -77,5 +109,6 @@ def loadPromptFile(path: str) -> PromptConfig:
         ),
         whisperPrompt=raw.get("whisperPrompt", DEFAULT_WHISPER_PROMPT_JA),
         glossary=glossary,
+        maxSpeakers=maxSpeakers,
         path=promptPath.resolve(),
     )

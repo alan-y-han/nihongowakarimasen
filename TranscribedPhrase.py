@@ -7,6 +7,8 @@ class Word:
     start: float
     end: float
     text: str
+    speaker: Optional[str] = None  # Speechmatics S1/S2/... or UU
+    confidence: Optional[float] = None
 
 
 # TODO: get rid of Optional[] types after cleaning up old files
@@ -26,6 +28,7 @@ class SubtitleChunk:
     end: float
     text: str
     uuid: str
+    speaker: Optional[str] = None
 
 
 @dataclass
@@ -34,6 +37,7 @@ class TranslatedPhrase:
     uuid: str
     # When set, the display shows this Japanese with the English translation together
     jpText: Optional[str] = None
+    speaker: Optional[str] = None
 
 
 @dataclass
@@ -42,9 +46,20 @@ class ImprovedPhrase:
     uuid: str
     start: float
     end: float
+    speaker: Optional[str] = None
 
 
 @dataclass
 class AsrStatus:
     state: str  # "live" | "paused" | "reconnecting" | "replay"
     detail: str = ""
+
+
+def isLabeledSpeaker(speaker: Optional[str]) -> bool:
+    return bool(speaker) and speaker != "UU"
+
+
+def formatWithSpeaker(text: str, speaker: Optional[str] = None) -> str:
+    if isLabeledSpeaker(speaker):
+        return f"{speaker}: {text}"
+    return text

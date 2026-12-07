@@ -21,7 +21,7 @@ Copy `.env.example` → `.env`. `python-dotenv` loads it at startup (`load_doten
 - `OPENAI_API_KEY`: offline Whisper; realtime `improve` / `translate`
 - Settings (not prompt text): `ROUTE`, `MODE`, `AUDIO_DEVICE`, `PROMPT_FILE`, `UI`
 
-Show-specific prompt text lives in `prompts/*.json` (`PromptLoader.py`). Shape: `name`, `context`, `improveInstructions`, `whisperPrompt`, `glossary[{forms, correct}]`. Fixed system prompts (translator / improver instruction scaffolds) stay in Python. Both realtime (`improve`/`translate`) and offline (`--translate` / Whisper priming) load the same `PROMPT_FILE`.
+Show-specific prompt text lives in `prompts/*.json` (`PromptLoader.py`). Shape: `name`, `context`, `improveInstructions`, `whisperPrompt`, `maxSpeakers` (optional), `glossary[{forms, correct}]`. Glossary feeds Speechmatics `additional_vocab` (kana forms → `sounds_like`) and the OpenAI improver/translator. Fixed system prompts (translator / improver instruction scaffolds) stay in Python. Realtime always loads `PROMPT_FILE` (ASR vocab + diarization); offline uses it for Whisper priming / `--translate`.
 
 ## Packaging
 
@@ -33,14 +33,15 @@ Show-specific prompt text lives in `prompts/*.json` (`PromptLoader.py`). Shape: 
 ## Realtime architecture
 
 ```
-AudioSource --PCM--> ASRSpeechmatics --ASR_FINAL(Word)--> SubtitleChunker --SUBTITLE_CHUNK--> [Improver|Translator]
-     |                        ^                                      |                         |
-     +--> ReplayDetector      | pause/resume                         +--(transcribe)--> Display
-          (optional)          |                                      |
+AudioSource --PCM--> ASRSpeechmatics --ASR_FINAL(Word+speaker)--> SubtitleChunker --SUBTITLE_CHUNK--> [Improver|Translator]
+     |                        ^                |                          |                         |
+     +--> ReplayDetector      | pause/resume   +--ASR_END_OF_UTTERANCE----+--(transcribe)--> Display
+          (optional)          |
                               +<-- ASR_PAUSE / ASR_RESUME -- Display / ReplayDetector
 ```
 
-- Pub/sub: `MessageBus.py`. New types: `IMPROVED_PHRASE`, `ASR_PAUSE`, `ASR_RESUME`, `ASR_STATUS`, `REPLAY_START`, `REPLAY_END`.
+- Pub/sub: `MessageBus.py`. Types include `IMPROVED_PHRASE`, `ASR_END_OF_UTTERANCE`, `ASR_PAUSE`, `ASR_RESUME`, `ASR_STATUS`, `REPLAY_START`, `REPLAY_END`.
+- Chunker breaks on sentence punctuation, speaker change (`S1`/`S2`), and Speechmatics end-of-utterance silence. Display prefixes labeled speakers.
 - Components that call `asyncio.create_task` in `__init__` (via `serialSubscriber`) **must** be constructed inside a running event loop.
 - Window UI: tkinter on the main thread; asyncio pipeline in a daemon thread. `SubtitleWindow` enqueues bus events onto a `queue.Queue` and polls with `after(50)`.
 - Modes:

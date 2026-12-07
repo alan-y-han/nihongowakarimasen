@@ -22,9 +22,9 @@ def requireKeys(mode, needSpeechmatics=True):
         sys.exit(1)
 
 
-def loadPromptIfNeeded(mode, promptFile):
-    if mode == "transcribe":
-        return None
+def loadPromptIfNeeded(_mode, promptFile):
+    # Always load: realtime ASR uses glossary as Speechmatics additional_vocab and
+    # maxSpeakers for diarization; improve/translate also use context + glossary.
     try:
         config = loadPromptFile(promptFile)
     except FileNotFoundError as e:

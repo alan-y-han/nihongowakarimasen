@@ -42,7 +42,7 @@ def createPipeline(bus, args, mode, promptConfig, device):
     Creates every bus component and returns the ASR. Must be called inside the running
     event loop, because the subscribers start their worker tasks in __init__.
     """
-    SubtitleChunker(bus)
+    SubtitleChunker(bus, promptConfig)
     TranscriptLogger(bus, mode)
     if mode == "improve":
         TranscriptImprover(bus, promptConfig)
@@ -56,7 +56,7 @@ def createPipeline(bus, args, mode, promptConfig, device):
     if args.replay_detect:
         detector = ReplayDetector(bus, sampleRate=audioSource.sampleRate)
         audioSource.addListener(detector.onAudio)
-    return ASRSpeechmatics(bus, audioSource)
+    return ASRSpeechmatics(bus, audioSource, promptConfig)
 
 
 async def runLegacy(args, promptConfig, device):

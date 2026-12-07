@@ -54,6 +54,7 @@ class TranslationBatchChatGPT:
                         text="[translation error]",
                         uuid=chunk.uuid,
                         jpText=chunk.text,
+                        speaker=chunk.speaker,
                     ),
                 )
             return
@@ -73,6 +74,7 @@ class TranslationBatchChatGPT:
                     text=enTextFinal,
                     uuid=subtitleChunkObj.uuid,
                     jpText=subtitleChunkObj.text,
+                    speaker=subtitleChunkObj.speaker,
                 ),
             )
             context = TranscribedPhrase(

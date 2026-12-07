@@ -1,0 +1,7 @@
+{
+  "name": "default",
+  "context": "",
+  "improveInstructions": "Fix speech-recognition mistakes only. Prefer glossary spellings when present.",
+  "whisperPrompt": "みなさん、おはようございます！今日もラジオを聴いてくれてありがとうございます。今日の天気は晴れ、気持ちのいい一日になりそうですね。リスナーさんから「最近おすすめの本はありますか？」という質問が届いています。",
+  "glossary": []
+}

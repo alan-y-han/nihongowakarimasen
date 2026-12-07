@@ -72,10 +72,10 @@ UI=window
 | `ROUTE` | `realtime` or `offline` (empty = ask at startup) |
 | `MODE` | `transcribe` (JP only), `improve` (OpenAI corrects JP), `translate` (JP→EN) |
 | `AUDIO_DEVICE` | Device index or name substring (empty = ask) |
-| `PROMPT_FILE` | Path to a JSON show pack (context, glossary, Whisper priming). **Not** the fixed system prompts |
+| `PROMPT_FILE` | Path to a JSON show pack (context, glossary, optional `maxSpeakers`, Whisper priming). Glossary also biases Speechmatics. **Not** the fixed system prompts |
 | `UI` | `window` (tkinter) or `legacy` (full-screen terminal) |
 
-Show-specific wording lives in `prompts/*.json` (`default.json` is generic; packs like `claris-season3.json` are examples). Used by realtime `improve`/`translate` and by offline Whisper + `--translate`.
+Show-specific wording lives in `prompts/*.json` (`default.json` is generic; packs like `claris-season3.json` are examples). Realtime always loads the pack (Speechmatics custom vocabulary + optional `maxSpeakers`); `improve`/`translate` and offline Whisper + `--translate` also use context/glossary.
 
 ---
 

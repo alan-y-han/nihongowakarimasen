@@ -4,7 +4,7 @@ from tkinter import ttk
 
 from Furigana import annotate
 from MessageBus import MessageBus, MessageType
-from TranscribedPhrase import AsrStatus
+from TranscribedPhrase import AsrStatus, isLabeledSpeaker
 
 # colours
 background = "#16181d"
@@ -189,7 +189,7 @@ class SubtitleWindow:
         if kind == "chunk":
             self.inProgressText = ""
             if self.mode == "transcribe":
-                self.addLine(data.text)
+                self.addLine(data.text, speaker=data.speaker)
             else:
                 # improve/translate: don't show the raw line, wait for the processed one
                 self.pendingOpenAI += 1
@@ -197,12 +197,12 @@ class SubtitleWindow:
 
         if kind == "improved":
             self.pendingOpenAI = max(0, self.pendingOpenAI - 1)
-            self.addLine(data.text)
+            self.addLine(data.text, speaker=data.speaker)
             return True
 
         if kind == "translated":
             self.pendingOpenAI = max(0, self.pendingOpenAI - 1)
-            self.addLine(data.jpText or "", data.text)
+            self.addLine(data.jpText or "", data.text, speaker=data.speaker)
             return True
 
         if kind == "status":
@@ -225,18 +225,20 @@ class SubtitleWindow:
 
     # --- drawing ---
 
-    def addLine(self, jpText, enText=None):
-        self.lines.append((jpText, enText))
+    def addLine(self, jpText, enText=None, speaker=None):
+        self.lines.append((jpText, enText, speaker))
         self.text.configure(state=tk.NORMAL)
-        self.lineWidgets.append(self.insertLine(jpText, enText))
+        self.lineWidgets.append(self.insertLine(jpText, enText, speaker))
         if len(self.lines) > maxLines:
             self.dropOldestLine()
         self.text.configure(state=tk.DISABLED)
         self.scrollIfFollowing()
 
-    def insertLine(self, jpText, enText):
+    def insertLine(self, jpText, enText, speaker=None):
         """Inserts one finished line just above the live area. Returns the widgets it created."""
         widgets = []
+        if isLabeledSpeaker(speaker):
+            self.text.insert("live", f"{speaker}: ", "jp")
         if self.showFurigana:
             for piece, reading in annotate(jpText):
                 column = tk.Frame(self.text, bg=background, bd=0)
@@ -255,7 +257,7 @@ class SubtitleWindow:
         return widgets
 
     def dropOldestLine(self):
-        _, enText = self.lines.pop(0)
+        _, enText, _speaker = self.lines.pop(0)
         for widget in self.lineWidgets.pop(0):
             widget.destroy()
         textLines = 3 if enText else 2 # jp + optional en + gap
@@ -282,7 +284,7 @@ class SubtitleWindow:
         self.text.configure(state=tk.NORMAL)
         self.text.delete("1.0", "end")
         self.text.mark_set("live", "end-1c")
-        self.lineWidgets = [self.insertLine(jp, en) for jp, en in self.lines]
+        self.lineWidgets = [self.insertLine(jp, en, speaker) for jp, en, speaker in self.lines]
         self.text.configure(state=tk.DISABLED)
         self.renderLiveArea()
 

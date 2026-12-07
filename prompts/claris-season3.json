@@ -1,11 +1,14 @@
 {
   "name": "ClariS season 3",
   "context": "Livestream of the trio ClariS: Clara (クララ), Anna (アンナ), and Elly (エリ, sometimes mis-transcribed as エリー or エリイ). Recent songs include Revive, コネクト (Connect), リンクス (Links), and 海月 / うみつき (Umitsuki).",
-  "improveInstructions": "Fix speech-recognition mistakes only. Do not translate. Keep one line in, one line out. Keep the original wording unless you are confident a glossary match or clear recognition error applies.",
+  "improveInstructions": "Prefer glossary spellings for member names and song titles. Do not invent dialogue that was not in the recognition text.",
   "whisperPrompt": "これはトークショーです。クラリスについてです。3人はクララとエリイとアンナです。最近、リスアニライブでパフォーマンスしました。コネクト。リンクス。うみつき。",
+  "maxSpeakers": 3,
   "glossary": [
     {"forms": ["クラリス", "クラリす"], "correct": "クラリス"},
-    {"forms": ["エリー", "エリイ"], "correct": "エリ"},
+    {"forms": ["クララ", "倉良"], "correct": "クララ"},
+    {"forms": ["アンナ", "杏奈", "安奈"], "correct": "アンナ"},
+    {"forms": ["エリー", "エリイ", "絵里", "恵理"], "correct": "エリ"},
     {"forms": ["うみつき", "ウミツキ"], "correct": "海月"}
   ]
 }

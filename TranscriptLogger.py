@@ -6,7 +6,7 @@ from typing import List
 from AsyncUtils import serialSubscriber
 from Logger import logger
 from MessageBus import MessageType
-from TranscribedPhrase import ImprovedPhrase, SubtitleChunk, TranslatedPhrase
+from TranscribedPhrase import ImprovedPhrase, SubtitleChunk, TranslatedPhrase, formatWithSpeaker
 
 
 class TranscriptLogger:
@@ -43,6 +43,7 @@ class TranscriptLogger:
                 "end": chunk.end,
                 "ja": chunk.text,
                 "en": None,
+                "speaker": chunk.speaker,
             }
         )
 
@@ -56,6 +57,7 @@ class TranscriptLogger:
                 "ja": phrase.text,
                 "en": None,
                 "raw": chunk.text if chunk else None,
+                "speaker": phrase.speaker,
             }
         )
 
@@ -68,6 +70,7 @@ class TranscriptLogger:
                 "end": chunk.end if chunk else None,
                 "ja": phrase.jpText or (chunk.text if chunk else ""),
                 "en": phrase.text,
+                "speaker": phrase.speaker or (chunk.speaker if chunk else None),
             }
         )
 
@@ -84,7 +87,7 @@ class TranscriptLogger:
             end = line.get("end")
             if start is None or end is None:
                 continue
-            text = line.get("ja") or ""
+            text = formatWithSpeaker(line.get("ja") or "", line.get("speaker"))
             if line.get("en"):
                 text = f"{text}\n{line['en']}"
             blocks.append(

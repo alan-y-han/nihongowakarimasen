@@ -9,7 +9,7 @@ from rich.panel import Panel
 
 from AsyncUtils import serialSubscriber
 from MessageBus import MessageType
-from TranscribedPhrase import AsrStatus
+from TranscribedPhrase import AsrStatus, formatWithSpeaker
 
 
 @dataclass
@@ -51,7 +51,7 @@ class SomePrinter:
         self.renderEvent.set()
 
     async def onUntranslatedFinal(self, data):
-        newLine = TranslatedLine(jpText=data.text, uuid=data.uuid)
+        newLine = TranslatedLine(jpText=formatWithSpeaker(data.text, data.speaker), uuid=data.uuid)
         self.messageHistory[data.uuid] = newLine
         if len(self.messageHistory) > self.maxHistorySize:
             self.messageHistory.popitem(last=False)
@@ -63,7 +63,7 @@ class SomePrinter:
         self.renderEvent.set()
 
     async def onImproved(self, data):
-        newLine = TranslatedLine(jpText=data.text, uuid=data.uuid)
+        newLine = TranslatedLine(jpText=formatWithSpeaker(data.text, data.speaker), uuid=data.uuid)
         self.messageHistory[data.uuid] = newLine
         if len(self.messageHistory) > self.maxHistorySize:
             self.messageHistory.popitem(last=False)
@@ -76,7 +76,7 @@ class SomePrinter:
         self.renderEvent.set()
 
     async def onTranslatedFinal(self, data):
-        jp = data.jpText or ""
+        jp = formatWithSpeaker(data.jpText or "", data.speaker)
         if data.uuid not in self.messageHistory:
             self.messageHistory[data.uuid] = TranslatedLine(jpText=jp, uuid=data.uuid)
             if len(self.messageHistory) > self.maxHistorySize:

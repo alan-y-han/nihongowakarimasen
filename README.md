@@ -4,7 +4,9 @@ High quality translator for foreign language videos and audio, using Whisper and
 
 Uses OpenAI APIs to perform speech to text transcription, and text to text translation.
 
-Example output (for a fairly challenging radio show. Warning: loud) - ["Mizuki Nana's Smile Gang" - 1226th Meeting](https://youtu.be/n8Vh4KrpgHU)
+Example output: ["Mizuki Nana's Smile Gang" - 1226th Meeting](https://youtu.be/n8Vh4KrpgHU)
+
+[![Watch the video](https://img.youtube.com/vi/n8Vh4KrpgHU/0.jpg)](https://www.youtube.com/watch?v=n8Vh4KrpgHU)
 
 ## Installation
 

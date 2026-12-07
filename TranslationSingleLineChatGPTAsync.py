@@ -5,13 +5,13 @@ from openai.types.responses import ResponseCompletedEvent, ResponseTextDeltaEven
 
 from AsyncUtils import serialSubscriber
 from MessageBus import MessageType
-from Prompts import translationContextClarisSeason3
 from TranscribedPhrase import TranslatedPhrase
 
 
 class TranslationSingleLineChatGPT:
-    def __init__(self, messageBus):
+    def __init__(self, messageBus, translationContext=""):
         self.bus = messageBus
+        self.translationContext = translationContext
         self.client = AsyncOpenAI(
             timeout=8 # TODO: maybe tune this
         )
@@ -31,7 +31,7 @@ class TranslationSingleLineChatGPT:
                   "Each subtitle line may be a **whole or partial sentence**, depending on how the subtitles were split. Translate each line faithfully while making it understandable in English.\n"
                   "Please correct these errors in your translation to produce fluent, natural English subtitles.\n\n"
                   "Use the following additional translation context for the script to inform translation decisions:\n"
-                  f"- {translationContextClarisSeason3}\n\n"
+                  f"- {self.translationContext}\n\n"
                   f"{precedingSubtitlePrompt}"
                   "You must not output any text other than the English translation. "
                   "Now, translate the following subtitle line:\n"

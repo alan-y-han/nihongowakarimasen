@@ -1,10 +1,8 @@
-from typing import List, Optional
-
-from openai.types import ResponsesModel
+from typing import List
 
 from TranscribedPhrase import TranscribedPhrase
 
 
 class TranslationInterface:
-    def translate(self, phrases: List[TranscribedPhrase], extraPrompts, model: ResponsesModel) -> None:
+    def translate(self, phrases: List[TranscribedPhrase], extraPrompts, model: str) -> None:
         pass

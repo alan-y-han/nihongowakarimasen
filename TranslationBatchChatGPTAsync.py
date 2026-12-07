@@ -1,30 +1,30 @@
-import asyncio
 from collections import deque
+from typing import Optional
 
 from openai import AsyncOpenAI
-from openai.types.responses import ResponseCompletedEvent, ResponseTextDeltaEvent, ResponseOutputMessage
 from pydantic import BaseModel
 
 from AsyncUtils import batchedSerialSubscriber
-from Config import chatGPTReasoningEffort, chatGPTServiceTier
+from Config import chatGPTReasoningEffort, chatGPTServiceTier, realtimeChatGPTModel
+from Logger import logger
 from MessageBus import MessageType
-from Prompts import translationContextClarisSeason3
+from PromptLoader import PromptConfig
 from TranscribedPhrase import TranslatedPhrase, TranscribedPhrase
-from TranslationBatchChatGPT import generatePrompt, checkValidTranslation
+from TranslationBatchChatGPT import generatePrompt
 
 
 class TranslationBatchChatGPT:
-    def __init__(self, messageBus):
+    def __init__(self, messageBus, promptConfig: Optional[PromptConfig] = None):
         self.bus = messageBus
-        self.client = AsyncOpenAI(
-            timeout=8 # TODO: maybe tune this
-        )
+        self.promptConfig = promptConfig
+        self.client = AsyncOpenAI(timeout=20)
         self.previousPhrases = deque(maxlen=5)
         batchedSerialSubscriber(self.bus, MessageType.SUBTITLE_CHUNK)(self.translate)
 
     async def translate(self, subtitleChunk):
         extraPrompts = ""
-        model = "gpt-5.4-mini"
+        if self.promptConfig:
+            extraPrompts = self.promptConfig.asExtraContext()
 
         class SubtitleLineTranslated(BaseModel):
             id: str
@@ -35,28 +35,48 @@ class TranslationBatchChatGPT:
 
         translationPrompt = generatePrompt(extraPrompts, subtitleChunk, self.previousPhrases)
 
-        response = await self.client.responses.parse(
-                model=model,
-                reasoning={
-                    "effort": chatGPTReasoningEffort
-                },
-                input=[{
-                    "role": "user",
-                    "content": translationPrompt
-                }],
+        try:
+            response = await self.client.responses.parse(
+                model=realtimeChatGPTModel,
+                reasoning={"effort": chatGPTReasoningEffort},
+                input=[{"role": "user", "content": translationPrompt}],
                 store=False,
-                service_tier="flex",
-                text_format=SubtitleFileTranslated
+                service_tier=chatGPTServiceTier,
+                text_format=SubtitleFileTranslated,
             )
-        translatedLines = response.output_parsed.subtitleLines
+            translatedLines = response.output_parsed.subtitleLines
+        except Exception as e:
+            logger.error(f"Translation request failed: {e}")
+            for chunk in subtitleChunk:
+                self.bus.publish(
+                    MessageType.TRANSLATED_PHRASE_FINAL,
+                    TranslatedPhrase(
+                        text="[translation error]",
+                        uuid=chunk.uuid,
+                        jpText=chunk.text,
+                    ),
+                )
+            return
 
-        # TODO: do basic checking
-        # if
+        pairs = list(zip(translatedLines, subtitleChunk))
+        if len(translatedLines) != len(subtitleChunk):
+            logger.warning(
+                f"Translation line count mismatch: "
+                f"got {len(translatedLines)}, expected {len(subtitleChunk)}"
+            )
 
-        foo = list(zip(translatedLines, subtitleChunk))
-
-        for subtitleLine, subtitleChunkObj in foo:
+        for subtitleLine, subtitleChunkObj in pairs:
             enTextFinal = subtitleLine.en
-            self.bus.publish(MessageType.TRANSLATED_PHRASE_FINAL, TranslatedPhrase(enTextFinal, subtitleChunkObj.uuid))
-            context = TranscribedPhrase(text=subtitleChunkObj.text, translatedText=enTextFinal)
-            self.previousPhrases.append (context)
+            self.bus.publish(
+                MessageType.TRANSLATED_PHRASE_FINAL,
+                TranslatedPhrase(
+                    text=enTextFinal,
+                    uuid=subtitleChunkObj.uuid,
+                    jpText=subtitleChunkObj.text,
+                ),
+            )
+            context = TranscribedPhrase(
+                text=subtitleChunkObj.text,
+                translatedText=enTextFinal,
+            )
+            self.previousPhrases.append(context)

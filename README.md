@@ -8,25 +8,33 @@ Example output (for a fairly challenging radio show. Warning: loud) - ["Mizuki N
 
 ## Installation
 
-### OpenAI API setup
+See **[SETUP.md](SETUP.md)** for the full novice-friendly guide (accounts, `.env`, virtual cable, realtime window).
 
-First you'll need to set up an OpenAI Platform account:
-1. Create an account - https://platform.openai.com/
-2. Fund the account with credits (a few dollars is enough)
-3. Create an API key, and add it as an environment variable on your local computer
-   - Follow the instructions here ("Create and export an API key") - https://platform.openai.com/docs/quickstart
+Short version:
 
-### Python setup
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -e .
+copy .env.example .env
+# edit .env with SPEECHMATICS_API_KEY and/or OPENAI_API_KEY
+python run.py
+```
 
-1. Make sure you have python installed
-2. Install the required dependencies in requirements.txt
+Optional local Whisper (CUDA): install torch from the PyTorch CUDA index, then `pip install -e .[local]`.
 
 This project is developed using PyCharm.
 
 ## Usage
 
-1. Specify video to translate in Config.py and run main.py (this will change to a proper CLI interface in the future)
-2. This will generate a .srt subtitle file, which you can open in your video player (e.g. VLC)
+```powershell
+python run.py                          # menu: realtime or offline
+python run.py --route realtime         # live transcription window
+python run.py --route offline -i video.mp4
+```
+
+Realtime modes: `--mode transcribe` (JP only), `improve` (OpenAI corrects JP), `translate` (JP→EN).
+Offline still respects paths in `Config.py` if you do not pass `--input`.
 
 ## How it works
 

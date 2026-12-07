@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nihongowakarimasen"
+version = "0.1.0"
+description = "Japanese subtitle generation: offline file-to-srt and realtime live transcription"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "openai>=1.66.0",
+    "pydantic",
+    "pycountry",
+    "python-dotenv",
+    "speechmatics-rt",
+    "pyaudio",
+    "rich",
+    "pydub",
+    "pysrt",
+    "numpy",
+    "fugashi",
+    "unidic-lite",
+]
+
+[project.optional-dependencies]
+local = [
+    "torch",
+    "whisperx",
+]
+
+[tool.setuptools]
+py-modules = []

@@ -245,6 +245,10 @@ ENV/
 env.bak/
 venv.bak/
 
+# Runtime output
+logs/
+transcripts/
+
 # Spyder project settings
 .spyderproject
 .spyproject

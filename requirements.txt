@@ -1,10 +1,1 @@
-torch
-openai
-pydantic
-whisperx
-pysrt
-pydub
-pycountry
-pyaudio
-speechmatics-rt
-rich
+-e .

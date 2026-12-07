@@ -1,5 +1,7 @@
 import asyncio
 
+from Logger import logger
+
 
 def serialSubscriber(bus, eventType):
     eventQueue = asyncio.Queue()
@@ -47,7 +49,7 @@ def batchedSerialSubscriber(bus, eventType):
                     await callback(batch)
                 except Exception as e:
                     # Handle exceptions so the worker loop doesn't crash permanently
-                    print(f"Error processing batch: {e}")
+                    logger.error(f"Error processing batch: {e}")
                 finally:
                     # 4. Acknowledge all processed items in the queue
                     for _ in range(len(batch)):
